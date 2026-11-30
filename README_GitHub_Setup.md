@@ -1,8 +1,8 @@
-# Legion Tracker B15 — GitHub Pages PWA package
+# Legion Tracker B17 — GitHub Pages PWA package
 
 This package includes the updated Legion Tracker app, existing game-style icons, PWA manifest, service worker, and setup instructions.
 
-## What's updated in B15
+## What's updated in B17
 
 - Added a Pilot Focus box immediately after the player filter.
 - Added a category-grouped pilot dropdown in SSR, SR, R, N order, with alphabetical pilot names in each category.
@@ -43,14 +43,14 @@ README_GitHub_Setup.md
 
 ## Data safety
 
-B15 retains the existing `legionTrackerV1` local-storage key and does not intentionally reset existing player or PMS records. Export a JSON backup before replacing the deployed app.
+B17 retains the existing `legionTrackerV1` local-storage key and does not intentionally reset existing player or PMS records. Export a JSON backup before replacing the deployed app.
 
 ## PWA installation
 
 Use the published HTTPS GitHub Pages URL in Chrome on Android. The in-app Install App button or Chrome menu can be used to install it. On iPhone, open the URL in Safari and use Share → Add to Home Screen.
 
 
-## B15 Custom Pilot Creator
+## B17 Custom Pilot Creator
 
 - Add future pilots without editing the HTML source.
 - New pilots are stored in the tracker's saved data and included in JSON backups.
@@ -60,7 +60,7 @@ Use the published HTTPS GitHub Pages URL in Chrome on Android. The in-app Instal
 - Blank criteria stages remain unconfigured rather than being guessed.
 
 
-## B15 PMS shard editor
+## B17 PMS shard editor
 
 - Pilot Focus now includes an editable Pilot Shards quantity directly under Stars and Upgrade.
 - Collapsible alphabetical A–Z shard inventory across SSR, SR, R, N and all custom pilots.
@@ -69,3 +69,24 @@ Use the published HTTPS GitHub Pages URL in Chrome on Android. The in-app Instal
 - Enter advances downward through visible pilot rows, wraps at the bottom, and can move through other PMS inputs.
 - Existing player data, custom pilots, criteria, themes, and other app tabs are preserved.
 - Take a JSON backup before replacing the app. Local browser data is not automatically cloud synced.
+
+
+## B17 December 2026 calendar import
+
+The December 2026 event dates from the uploaded calendar are merged into existing event records without duplicating matching entries. Artisan Project is excluded. Christmas Carnival is listed as a non-functional event until its mechanics are supplied.
+
+Important: the current Tesseract OCR reads event names, not coloured-bar date geometry. The December 2026 ranges in this build were visually verified and preloaded. Future calendar images still require date confirmation in Advanced schedule controls.
+
+
+## B17 Events tab redesign
+
+- Replaces the calendar image OCR panel with a PDF schedule reader using PDF.js.
+- Extracts event names and start/end dates from selectable-text PDFs and previews rows before import.
+- Skips Artisan Project rows.
+- Adds a dropdown for all built-in/listed event types with manual start/end date entry; repeated occurrences are supported.
+- Keeps a separate custom-event form for event names not in the built-in list.
+- Removes the calendar grid, saved-event-dates table, active-today panel, and next-event projections from the visible Events tab.
+- The December 2026 dates are corrected from the user-provided PDF; four Artisan Project entries are excluded.
+- PDF.js is loaded from cdnjs on demand; internet access is needed for the first PDF read.
+
+- If the PDF does not print a year, set the Schedule year field before reading/importing it.

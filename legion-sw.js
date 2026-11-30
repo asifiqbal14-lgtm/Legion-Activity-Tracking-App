@@ -1,4 +1,4 @@
-const CACHE_NAME = 'legion-tracker-b15-shell-v1';
+const CACHE_NAME = 'legion-tracker-b17-shell-v1';
 const APP_SHELL = [
   './', './index.html', './legion-manifest.json',
   './legion-icon-192.png', './legion-icon-512.png',

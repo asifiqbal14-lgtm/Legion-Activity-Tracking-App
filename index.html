@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Legion Tracker — B15 Linked Pilot Shard Inputs</title>
+<title>Legion Tracker — B17 PDF Event Manager</title>
 <link rel="manifest" href="./legion-manifest.json">
 <meta name="theme-color" content="#1d4ed8">
 <link rel="icon" href="legion-icon-192.png">
@@ -785,6 +785,15 @@ html[data-theme] .theme-menu button.selected{background:var(--accent)!important;
 .theme-menu[hidden]{display:none!important}
 .theme-menu button{width:100%;text-align:left;padding:8px 11px;border-radius:10px;box-shadow:none!important}
 .theme-menu button.selected{font-weight:900}
+
+.ev-year-label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;color:var(--muted);min-width:105px}.ev-year-label input{width:105px;min-height:38px;text-align:center}\n.ev-pdf-status{font-size:13px;font-weight:750;color:var(--muted);padding:9px 11px;border:1px solid var(--line);background:var(--panel2);border-radius:10px;margin:8px 0;overflow-wrap:anywhere}
+.ev-pdf-file{font-size:12px;font-weight:800;margin:6px 0;color:var(--text);overflow-wrap:anywhere}
+.ev-pdf-preview{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.ev-pdf-table{min-width:0;width:100%}
+.ev-pdf-table th,.ev-pdf-table td{white-space:normal}
+.ev-pdf-preview .ev-table-wrap{max-height:310px;overflow:auto}
+.ev-form button{min-height:42px}
+
 .ev-upload-panel{padding:16px!important}
 .ev-upload-heading,.ev-filter-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 .ev-upload-heading h3,.ev-filter-heading h3{margin:0 0 3px!important;font-size:17px!important}
@@ -1022,7 +1031,8 @@ const EVENT_DEFS=[
   {key:'deepspace',name:'Deepspace Treasure',functional:false,color:'#a78bfa',cadence:null},
   {key:'mech',name:'Mech Spirit Event Week',functional:true,color:'#5eead4',cadence:28},
   {key:'legionclash',name:'Legion Clash',functional:true,color:'#84cc16',cadence:null},
-  {key:'pilot',name:'Pilot Event Week',functional:true,color:'#fde047',cadence:28}
+  {key:'pilot',name:'Pilot Event Week',functional:true,color:'#fde047',cadence:28},
+  {key:'christmas',name:'Christmas Carnival',functional:false,color:'#dc2626',cadence:null}
 ];
 function eventSeed(){
   const rows=[
@@ -1055,6 +1065,7 @@ function defaultEventPlan(){
     playerFilter:'all',playerResources:{},wormholeDay:1,legionClashDate:'',
     events:eventSeed(),
     imageDataUrl:'',imageName:'',ocrText:'',ocrStatus:'',
+    pdfName:'',pdfText:'',pdfStatus:'',pdfCandidates:[],pdfSkipped:0,pdfYear:2026,
     resources:{
       drone:{rhenites:0,modifiedChips:0},
       fortress:{boxes:6,targetBoxes:'',maxMerged:false,bestRound:'',targetRound:'',attemptsRemaining:2},
@@ -1070,6 +1081,8 @@ function ensureEventPlan(){
   else{
     S.eventPlan={...d,...S.eventPlan};
     if(!Array.isArray(S.eventPlan.events))S.eventPlan.events=d.events;
+    if(!Array.isArray(S.eventPlan.pdfCandidates))S.eventPlan.pdfCandidates=[];
+    if(!Number.isFinite(+S.eventPlan.pdfYear))S.eventPlan.pdfYear=2026;
     S.eventPlan.events=S.eventPlan.events.filter(e=>String(e.kind||'').toLowerCase()!=='artisan'&&!/artisan\s+project/i.test(String(e.name||'')));
     S.eventPlan.resources={...d.resources,...(S.eventPlan.resources||{})};
     Object.keys(d.resources).forEach(k=>{S.eventPlan.resources[k]={...d.resources[k],...(S.eventPlan.resources[k]||{})}});
@@ -1095,8 +1108,32 @@ function defaultShops(){
    :id==='planet'?[['Main Gun',33000],['Wing Gun',24600],['Missile',24600],['Armor Shield',24600],['Titan Fighter Shards',2200]]
    :[]));
 }
+function applyDecember2026PdfSchedule(){
+  if(S.eventPlan.december2026PdfSeeded)return;
+  const rows=[
+    ['Drone Event Week','2026-12-01','2026-12-05','drone'],
+    ['Wormhole Relic','2026-12-06','2026-12-09','wormhole'],
+    ['Gear Set & Sentinel Event Week','2026-12-06','2026-12-14','gear'],
+    ['Fortress Defense (1st)','2026-12-09','2026-12-11','fortress'],
+    ['Deepspace Treasure','2026-12-14','2026-12-16','deepspace'],
+    ['Mech Spirit Event Week','2026-12-15','2026-12-21','mech'],
+    ['Legion Clash','2026-12-20','2026-12-23','legionclash'],
+    ['Pilot Event Week','2026-12-22','2026-12-26','pilot'],
+    ['Christmas Carnival','2026-12-23','2026-12-31','christmas'],
+    ['Fortress Defense (2nd)','2026-12-23','2026-12-25','fortress'],
+    ['Drone Event Week','2026-12-29','2026-12-31','drone']
+  ];
+  S.eventPlan.events=S.eventPlan.events.filter(e=>e.source!=='December 2026 calendar image · dates verified'&&e.source!=='December 2026 PDF (user-provided)');
+  rows.forEach(([name,start,end,kind])=>{
+    const def=eventDef(kind);
+    S.eventPlan.events.push({id:uid(),name,start,end,kind,month:'2026-12',source:'December 2026 PDF · verified',color:def.color});
+  });
+  S.eventPlan.december2026PdfSeeded=true;
+  S.eventPlan.selectedMonth='2026-12';
+}
 function migrate(){
   ensureEventPlan();
+  applyDecember2026PdfSchedule();
   if(!S.shops)S.shops=[];
   if(S.focus==null)S.focus='';
   if(S.focusMonth==null)S.focusMonth='';
@@ -1857,6 +1894,7 @@ function inferEventKind(name){
   if(n.includes('mech spirit'))return 'mech';
   if(n.includes('legion clash'))return 'legionclash';
   if(n.includes('pilot'))return 'pilot';
+  if(n.includes('christmas')||n.includes('carnival'))return 'christmas';
   return 'pending';
 }
 function evDate(s){if(!s)return null;const a=s.split('-').map(Number);if(a.length!==3||!a.every(Number.isFinite))return null;return new Date(a[0],a[1]-1,a[2])}
@@ -2088,57 +2126,80 @@ function evFunctionalCards(playerId){
       <div class="ev-actions">${toggle('12 attacks quota',clashDone,`data-clash-done="${playerId}"`)}</div>`)}
   </div>`;
 }
+function evPdfPreviewHtml(){
+  const ep=S.eventPlan,rows=Array.isArray(ep.pdfCandidates)?ep.pdfCandidates:[];
+  if(!rows.length)return '';
+  return `<div class="ev-pdf-preview">
+    <div class="ev-row" style="justify-content:space-between">
+      <b>Detected schedule · ${rows.length} tracked event entries</b>
+      <span class="ev-tag">${ep.pdfSkipped||0} Artisan Project entries excluded</span>
+    </div>
+    <div class="ev-table-wrap"><table class="ev-table ev-pdf-table">
+      <thead><tr><th>Event</th><th>Start date</th><th>End date</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(evFmt(r.start,{day:'numeric',month:'short',year:'numeric'}))}</td><td>${esc(evFmt(r.end,{day:'numeric',month:'short',year:'numeric'}))}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="ev-actions" style="margin-top:10px">
+      <button id="importEventPdf" class="btn-accent">Import ${rows.length} detected dates</button>
+    </div>
+    <div class="ev-small-note">Import replaces the matching listed-event dates for the same month. Existing player event records are preserved wherever event entries can be matched.</div>
+  </div>`;
+}
 function vEvents(){
-  const ep=S.eventPlan,month=ep.selectedMonth||todayStr().slice(0,7),events=evMonthEvents(month),today=todayStr();
-  const active=ep.events.filter(e=>e.start&&e.end&&e.start<=today&&e.end>=today).sort((a,b)=>a.start.localeCompare(b.start));
-  const upcoming=ep.events.filter(e=>e.start&&e.start>=today).sort((a,b)=>a.start.localeCompare(b.start))[0];
-  const forecasts=evForecasts();
-  const nextHtml=upcoming?`<b>${esc(upcoming.name)}</b> starts ${evFmt(upcoming.start,{weekday:'short',day:'numeric',month:'short',year:'numeric'})} (${Math.max(0,evDateDiff(today,upcoming.start))} days from today).`:'No confirmed future event is saved.';
-  const activeHtml=active.length?active.map(e=>`<span class="ev-tag">${esc(e.name)} · until ${evFmt(e.end)}</span>`).join(' '):'<span class="ev-muted">No saved event is active today.</span>';
-  const projectionHtml=forecasts.length?forecasts.slice(0,7).map(x=>`<div class="ev-row"><span class="ev-tag projected">Projected</span><b>${esc(x.name)}</b><span>${evFmt(x.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><span class="ev-muted">${x.cadence}-day pattern</span></div>`).join(''):'<span class="ev-muted">More repeat dates are needed before a cadence can be projected.</span>';
+  const ep=S.eventPlan;
   const selected=ep.playerFilter||'all',validSelected=selected==='all'||S.players.some(p=>p.id===selected)?selected:'all';
   const playerOptions='<option value="all" '+(validSelected==='all'?'selected':'')+'>All players</option>'+S.players.map(p=>`<option value="${p.id}" ${validSelected===p.id?'selected':''}>${esc(p.name)}</option>`).join('');
   const playerView=validSelected==='all'?evPlayerOverview():evFunctionalCards(validSelected);
+  const listedOptions=EVENT_DEFS.map(d=>`<option value="${d.key}">${esc(d.name)}${d.functional?'':' · details pending'}</option>`).join('');
   return `
   <section class="ev-panel ev-upload-panel" style="margin-bottom:12px">
-    <div class="ev-upload-heading"><div><h3>🖼 Upload monthly event calendar image</h3><div class="ev-muted">Step 1 · Upload the game's monthly event calendar. The saved schedule quietly powers the countdowns and forecasts below.</div></div><span class="ev-step">01</span></div>
+    <div class="ev-upload-heading">
+      <div><h3>📄 Upload monthly event schedule PDF</h3><div class="ev-muted">Upload the game's PDF schedule. The app reads selectable PDF text and extracts event names, start dates and end dates.</div></div>
+      <span class="ev-step">01</span>
+    </div>
     <div class="ev-upload-controls">
-      <input type="file" id="eventImageInput" accept="image/*">
-      <button id="runEventOcr" class="btn-accent" ${ep.imageDataUrl?'':'disabled'}>Read event names</button>
-      <button id="clearEventImage" ${ep.imageDataUrl?'':'disabled'}>Clear image</button>
+      <input type="file" id="eventPdfInput" accept="application/pdf,.pdf">
+      <label class="ev-year-label">Schedule year<input id="eventPdfYear" type="number" min="2020" max="2100" value="${esc(ep.pdfYear||2026)}"></label>
+      <button id="clearEventPdf" ${ep.pdfName||ep.pdfCandidates.length?'':'disabled'}>Clear PDF</button>
     </div>
-    <div class="ev-image-box">
-      ${ep.imageDataUrl?`<img class="ev-image" src="${ep.imageDataUrl}" alt="Uploaded monthly event calendar"><div class="ev-image-meta"><b>${esc(ep.imageName||'Calendar image')}</b><div id="eventOcrStatus" class="ev-muted">${esc(ep.ocrStatus||'Image uploaded. You can read event names if needed.')}</div></div>`:`<div class="ev-upload-placeholder"><span>＋</span><b>No monthly calendar uploaded</b><small>Choose a calendar screenshot to update the schedule reference.</small><div id="eventOcrStatus" class="ev-muted">${esc(ep.ocrStatus||'Waiting for calendar image.')}</div></div>`}
-    </div>
+    <div class="ev-pdf-status" id="eventPdfStatus">${esc(ep.pdfStatus||'No PDF uploaded. You can also enter event dates manually below.')}</div>
+    ${ep.pdfName?`<div class="ev-pdf-file">📎 ${esc(ep.pdfName)}</div>`:''}
+    ${evPdfPreviewHtml()}
+    <div class="ev-small-note">PDFs with selectable text work best. If a PDF is only a scanned image, use the manual date-entry sections below.</div>
   </section>
+
+  <section class="ev-panel" style="margin-bottom:12px">
+    <div class="ev-upload-heading">
+      <div><h3>📋 Update dates for an already-listed event</h3><div class="ev-muted">Choose an event from the existing event list, then enter its start and end dates. Add the same event again for another occurrence.</div></div>
+      <span class="ev-step">02</span>
+    </div>
+    <div class="ev-form">
+      <label>Listed event<select id="listedEventType">${listedOptions}</select></label>
+      <label>Start date<input id="listedEventStart" type="date"></label>
+      <label>End date<input id="listedEventEnd" type="date"></label>
+      <button id="saveListedEvent" class="btn-accent">Save listed event dates</button>
+    </div>
+    <div class="ev-small-note" style="margin-top:8px">This section is for the events already built into Legion Tracker, including Drone, Fortress Defense, Gear Set, Wormhole Relic, Mech Spirit, Pilot Event, Legion Clash, Deepspace Treasure and Christmas Carnival.</div>
+  </section>
+
+  <section class="ev-panel" style="margin-bottom:12px">
+    <div class="ev-upload-heading">
+      <div><h3>＋ Add a custom event</h3><div class="ev-muted">Use this only for an event that is not present in the listed-event dropdown.</div></div>
+      <span class="ev-step">03</span>
+    </div>
+    <div class="ev-form">
+      <label>Custom event name<input id="newEventName" type="text" placeholder="Enter an unlisted event name"></label>
+      <label>Start date<input id="newEventStart" type="date"></label>
+      <label>End date<input id="newEventEnd" type="date"></label>
+      <button id="addCustomEvent" class="btn-accent">Add custom event</button>
+    </div>
+    <div class="ev-small-note" style="margin-top:8px">Custom events are stored as date-only entries until their event mechanics are configured. Artisan Project is excluded from tracking.</div>
+  </section>
+
   <section class="ev-panel ev-filter-panel" style="margin-bottom:12px">
-    <div class="ev-filter-heading"><div><h3>👤 Player filter</h3><div class="ev-muted">Step 2 · Choose one player to enter and review their event readiness, or select all players for a comparison.</div></div><span class="ev-step">02</span></div>
+    <div class="ev-filter-heading"><div><h3>👤 Player filter</h3><div class="ev-muted">Choose one player to review event readiness, or select all players for a comparison.</div></div><span class="ev-step">04</span></div>
     <div class="ev-player-filter"><label>Player<select id="eventPlayerFilter">${playerOptions}</select></label></div>
   </section>
-  ${playerView}
-  <details class="ev-advanced">
-    <summary>⚙️ Advanced schedule controls <span>Calendar dates and forecasting data · hidden from normal entry</span></summary>
-    <div class="ev-advanced-content">
-      <div class="ev-top">
-        <section class="ev-panel ev-forecast"><h3>⏭ Next confirmed event</h3><p>${nextHtml}</p><div class="ev-muted">Today: ${evFmt(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></section>
-        <section class="ev-panel"><h3>🔴 Events active today</h3><div class="ev-row">${activeHtml}</div></section>
-        <section class="ev-panel"><h3>🔮 Next-event projections</h3>${projectionHtml}<p class="ev-small-note">Estimates use saved event dates and observed recurrence patterns. They are predictions, not official announcements.</p></section>
-      </div>
-      <section class="ev-panel" style="margin-bottom:12px">
-        <div class="ev-row" style="justify-content:space-between"><div><h3 style="margin:0">📅 ${esc(evMonthLabel(month))}</h3><div class="ev-muted">${events.length} saved event entries · event dates are inclusive</div></div><div class="ev-actions"><button data-ev-prev="1">◀ Previous</button><input id="eventMonth" type="month" value="${esc(month)}" style="width:155px" data-ev-month><button data-ev-next="1">Next ▶</button></div></div>
-        <div class="ev-calendar">${evCalendarHtml(month)}</div>
-      </section>
-      <section class="ev-panel" style="margin-bottom:12px"><h3>🗂 Saved event dates</h3>
-        <div class="ev-table-wrap"><table class="ev-table"><thead><tr><th>Event</th><th>Start</th><th>End</th><th>Tool status</th><th>Source</th><th></th></tr></thead><tbody>${evEventRows(month)}</tbody></table></div>
-        <div class="ev-small-note" style="margin-top:7px">These dates are used in the background to calculate event countdowns and player forecasts. Confirm dates after uploading each new calendar.</div>
-      </section>
-      <section class="ev-panel" style="margin-bottom:12px"><h3>＋ Add or confirm an event</h3>
-        <div class="ev-form"><label>Event name<input id="newEventName" type="text" placeholder="e.g. Drone Event Week"></label><label>Start date<input id="newEventStart" type="date"></label><label>End date<input id="newEventEnd" type="date"></label><button id="addEvent" class="btn-accent">Add event</button></div>
-        <div class="ev-small-note" style="margin-top:7px">Unknown event mechanics remain date-only placeholders until details are supplied.</div>
-      </section>
-      ${ep.ocrText?`<details><summary>Show extracted OCR text</summary><textarea rows="5" style="width:100%;text-align:left" readonly>${esc(ep.ocrText)}</textarea></details>`:''}
-    </div>
-  </details>`;
+  ${playerView}`;
 }
 function evSetField(el){
   const [group,key]=el.dataset.ev.split('|'),r=S.eventPlan.resources[group];if(!r)return;
@@ -2156,6 +2217,151 @@ function evSetPlayerField(el){
     const day=key.replace('dayStage','');const rec=evWormholeDayRecord(playerId,day);rec.stage=v===''?'':Math.min(12,Number(v)||0);
   }else r[key]=v;
   save();
+}
+function loadPdfJs(){
+  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  if(window.__legionPdfJsLoading)return window.__legionPdfJsLoading;
+  window.__legionPdfJsLoading=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    script.onload=()=>{
+      if(!window.pdfjsLib){reject(new Error('PDF reader did not initialize'));return}
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      resolve(window.pdfjsLib);
+    };
+    script.onerror=()=>reject(new Error('Could not load the PDF reader. Check your internet connection.'));
+    document.head.appendChild(script);
+  });
+  return window.__legionPdfJsLoading;
+}
+function evPdfLines(items){
+  const parts=items.filter(x=>x.str&&x.str.trim()).map(x=>({str:x.str.trim(),x:x.transform?x.transform[4]:0,y:x.transform?x.transform[5]:0}));
+  parts.sort((a,b)=>(b.y-a.y)||(a.x-b.x));
+  const lines=[];
+  parts.forEach(p=>{
+    let line=lines.find(x=>Math.abs(x.y-p.y)<=2.5);
+    if(!line){line={y:p.y,parts:[]};lines.push(line)}
+    line.parts.push(p);
+  });
+  return lines.sort((a,b)=>b.y-a.y).map(l=>l.parts.sort((a,b)=>a.x-b.x).map(x=>x.str).join(' ')).join('\n');
+}
+function evParsePdfDate(token,year){
+  const m=String(token||'').match(/(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})/i);
+  if(!m)return '';
+  const months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  const mm=months[m[1].slice(0,3).toLowerCase()],dd=+m[2];
+  return `${year}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+}
+function evParsePdfSchedule(raw){
+  const full=String(raw||'').replace(/\u00a0/g,' ');
+  const section=(full.match(/1\.\s*Chronological Event Schedule([\s\S]*?)(?:2\.\s*Summary by Event Type|$)/i)||[])[1]||full;
+  const yearMatch=full.match(/\b(20\d{2})\b/);
+  const year=+(yearMatch&&yearMatch[1]||String(S.eventPlan.pdfYear||S.eventPlan.selectedMonth||todayStr()).slice(0,4)||new Date().getFullYear());
+  const nameAlt='Gear Set\\s*&\\s*Sentinel Event Week|Drone Event Week|Wormhole Relic|Fortress Defense|Deepspace Treasure|Mech Spirit Event Week|Legion Clash|Pilot Event Week|Christmas Carnival|Artisan Project';
+  const day='(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)';
+  const month='(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+  const date=`(?:${day},?\\s*)?${month}\\s+\\d{1,2}`;
+  const re=new RegExp(`(${nameAlt})\\s+(${date})\\s+(${date})`,'gi');
+  const flat=section.replace(/\s+/g,' ');
+  const out=[];let skipped=0,m;
+  while((m=re.exec(flat))!==null){
+    const name=m[1].replace(/\s+/g,' ').trim();
+    if(/artisan\s+project/i.test(name)){skipped++;continue}
+    const start=evParsePdfDate(m[2],year),end0=evParsePdfDate(m[3],year);
+    if(!start||!end0)continue;
+    let end=end0;
+    if(end<start){
+      const d=evDate(end);d.setFullYear(d.getFullYear()+1);end=evDateStr(d);
+    }
+    const kind=inferEventKind(name),def=eventDef(kind);
+    out.push({name,start,end,kind,month:start.slice(0,7),color:def.color,source:'PDF import'});
+  }
+  return {events:out,skipped,year};
+}
+async function readEventPdf(file){
+  if(!file||(!/pdf/i.test(file.type)&&!file.name.toLowerCase().endsWith('.pdf'))){toast('Please choose a PDF file');return}
+  S.eventPlan.pdfName=file.name;S.eventPlan.pdfStatus='Loading PDF reader…';S.eventPlan.pdfCandidates=[];S.eventPlan.pdfSkipped=0;save();render();
+  try{
+    const pdfjs=await loadPdfJs(),data=new Uint8Array(await file.arrayBuffer());
+    const doc=await pdfjs.getDocument({data}).promise;
+    let raw='';
+    for(let pageNo=1;pageNo<=doc.numPages;pageNo++){
+      const page=await doc.getPage(pageNo),content=await page.getTextContent();
+      raw+=evPdfLines(content.items)+'\n';
+    }
+    const parsed=evParsePdfSchedule(raw);
+    S.eventPlan.pdfText=raw;S.eventPlan.pdfCandidates=parsed.events;S.eventPlan.pdfSkipped=parsed.skipped;
+    S.eventPlan.pdfYear=parsed.year;
+    S.eventPlan.pdfStatus=parsed.events.length
+      ?`Read ${doc.numPages} PDF page(s). Found ${parsed.events.length} tracked event entries; skipped ${parsed.skipped} Artisan Project entries. Review the dates, then import.`
+      :'PDF opened, but no event rows with readable start/end dates were found. This may be a scanned PDF; enter dates manually below.';
+    save();render();
+    if(!parsed.events.length)toast('No readable schedule rows found');
+  }catch(err){
+    S.eventPlan.pdfStatus='PDF reading failed: '+(err&&err.message||'unknown error');
+    save();render();
+  }
+}
+function evImportPdfEvents(){
+  const rows=S.eventPlan.pdfCandidates||[];
+  if(!rows.length){toast('No detected PDF dates to import');return}
+  const groups=new Map();
+  rows.forEach(r=>{
+    const key=r.kind+'|'+r.month;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(r);
+  });
+  groups.forEach((candidates,key)=>{
+    const [kind,month]=key.split('|');
+    let existing=S.eventPlan.events.filter(e=>{
+      const em=(e.start||e.end||'').slice(0,7)||e.month||'';
+      return e.kind===kind&&em===month;
+    }).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+    const remaining=existing.slice();
+    candidates.sort((a,b)=>a.start.localeCompare(b.start)).forEach(c=>{
+      let idx=remaining.findIndex(e=>e.start===c.start&&e.end===c.end);
+      if(idx<0)idx=remaining.length?0:-1;
+      if(idx>=0){
+        const target=remaining.splice(idx,1)[0];
+        Object.assign(target,{name:c.name,start:c.start,end:c.end,kind:c.kind,month:c.month,source:'PDF import',color:c.color});
+      }else{
+        S.eventPlan.events.push({...c,id:uid()});
+      }
+    });
+    remaining.forEach(old=>{S.eventPlan.events=S.eventPlan.events.filter(e=>e.id!==old.id)});
+  });
+  S.eventPlan.pdfStatus=`Imported ${rows.length} event date entries from ${S.eventPlan.pdfName||'the PDF'}. ${S.eventPlan.pdfSkipped||0} Artisan Project entries were excluded.`;
+  S.eventPlan.pdfCandidates=[];
+  save();render();toast('PDF event dates imported');
+}
+function evSaveListedEvent(){
+  const kind=document.getElementById('listedEventType')?.value||'';
+  const start=document.getElementById('listedEventStart')?.value||'';
+  const end=document.getElementById('listedEventEnd')?.value||'';
+  if(!kind||!start||!end){toast('Choose an event and enter both dates');return}
+  if(end<start){toast('End date cannot be before start date');return}
+  const def=eventDef(kind);
+  const existing=S.eventPlan.events.find(e=>e.kind===kind&&e.start===start);
+  if(existing){
+    Object.assign(existing,{name:def.name,start,end,month:start.slice(0,7),source:'Manual listed-event update',color:def.color});
+    toast('Existing event occurrence updated');
+  }else{
+    S.eventPlan.events.push({id:uid(),name:def.name,start,end,kind,month:start.slice(0,7),source:'Manual listed-event entry',color:def.color});
+    toast('Listed event occurrence added');
+  }
+  save();render();
+}
+function evAddCustomEvent(){
+  const name=document.getElementById('newEventName')?.value.trim()||'';
+  const start=document.getElementById('newEventStart')?.value||'';
+  const end=document.getElementById('newEventEnd')?.value||'';
+  if(!name){toast('Enter a custom event name');return}
+  if(/artisan\s+project/i.test(name)){toast('Artisan Project is not tracked');return}
+  if(inferEventKind(name)!=='pending'){toast('This event is already listed. Use the listed-event dropdown above.');return}
+  if(!start||!end){toast('Enter both start and end dates');return}
+  if(end<start){toast('End date cannot be before start date');return}
+  S.eventPlan.events.push({id:uid(),name,start,end,kind:'pending',month:start.slice(0,7),source:'Manual custom event',color:'#94a3b8'});
+  save();render();toast('Custom event added');
 }
 function evFindEvent(id){return S.eventPlan.events.find(x=>x.id===id)}
 function evAddFromOcr(textValue){
@@ -2186,7 +2392,7 @@ async function runEventOcr(){
     const result=await T.recognize(ep.imageDataUrl,'eng',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='Reading image… '+Math.round((m.progress||0)*100)+'%'}});
     ep.ocrText=result.data.text||'';
     const added=evAddFromOcr(ep.ocrText);
-    ep.ocrStatus=added.length?`OCR completed. Added ${added.length} event name candidate(s); open Advanced schedule controls to confirm dates.`:'OCR completed. No new event names found; check the extracted text or add events manually.';
+    ep.ocrStatus=added.length?`OCR completed. Added ${added.length} event name candidate(s). This OCR reads names only, not coloured-bar date ranges; confirm dates in Advanced schedule controls.`:'OCR completed. No new event names found; this OCR does not read coloured-bar date ranges. Add or confirm dates in Advanced schedule controls.';
     save();render();toast('Calendar OCR completed');
   }catch(err){ep.ocrStatus='OCR unavailable: '+(err&&err.message||'unknown error');save();const el=document.getElementById('eventOcrStatus');if(el)el.textContent=ep.ocrStatus;}
 }
@@ -2232,14 +2438,10 @@ document.addEventListener('click',e=>{
     const playerId=t.dataset.clashDone,r=evPlayerResource(playerId).legionclash,date=evSelectedLegionClashDate();
     if(!r.dailyDone)r.dailyDone={};r.dailyDone[date]=!r.dailyDone[date];save();render();return;
   }
-  if(t.id==='addEvent'){
-    const name=document.getElementById('newEventName')?.value.trim(),start=document.getElementById('newEventStart')?.value||'',end=document.getElementById('newEventEnd')?.value||'';
-    if(!name){toast('Enter an event name');return}if(/artisan\s+project/i.test(name)){toast('This event is not tracked');return}if(start&&end&&end<start){toast('End date cannot be before start date');return}
-    const kind=inferEventKind(name),def=eventDef(kind);S.eventPlan.events.push({id:uid(),name,start,end,kind,month:start?start.slice(0,7):S.eventPlan.selectedMonth,source:'Manual',color:def.color});save();render();return;
-  }
-  if(t.dataset.delEvent){if(confirm('Delete this event from the calendar?')){S.eventPlan.events=S.eventPlan.events.filter(x=>x.id!==t.dataset.delEvent);save();render()}return}
-  if(t.id==='runEventOcr'){runEventOcr();return}
-  if(t.id==='clearEventImage'){S.eventPlan.imageDataUrl='';S.eventPlan.imageName='';S.eventPlan.ocrText='';S.eventPlan.ocrStatus='Calendar image cleared.';save();render();return}
+  if(t.id==='saveListedEvent'){evSaveListedEvent();return}
+  if(t.id==='addCustomEvent'){evAddCustomEvent();return}
+  if(t.id==='importEventPdf'){evImportPdfEvents();return}
+  if(t.id==='clearEventPdf'){S.eventPlan.pdfName='';S.eventPlan.pdfText='';S.eventPlan.pdfCandidates=[];S.eventPlan.pdfSkipped=0;S.eventPlan.pdfStatus='PDF cleared.';save();render();return}
   if(t.dataset.tg){
     const [id,grp,k,i]=t.dataset.tg.split('|');const p=P(id);
     if(grp==='daily')p.daily[k]=!p.daily[k];else p.gear[k][+i]=!p.gear[k][+i];
@@ -2495,6 +2697,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='eventPlayerFilter'){S.eventPlan.playerFilter=el.value||'all';save();render();return}
+  if(el.id==='eventPdfYear'){const y=parseInt(el.value,10);if(y>=2020&&y<=2100){S.eventPlan.pdfYear=y;save()}return}
   if(el.id==='wormholeDaySelect'){S.eventPlan.wormholeDay=Math.max(1,Math.min(3,+el.value||1));save();render();return}
   if(el.id==='legionClashDay'){S.eventPlan.legionClashDate=el.value||'';save();render();return}
   if(el.dataset.evp){evSetPlayerField(el);render();return}
@@ -2520,7 +2723,7 @@ document.addEventListener('change',e=>{
     save();refreshCan();
   }
 });
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='eventImageInput'){const f=e.target.files&&e.target.files[0];if(f)storeEventImage(f);e.target.value=''}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='eventPdfInput'){const f=e.target.files&&e.target.files[0];if(f)readEventPdf(f);e.target.value=''}});
 
 document.getElementById('fileImp').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
