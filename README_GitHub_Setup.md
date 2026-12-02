@@ -90,3 +90,19 @@ Important: the current Tesseract OCR reads event names, not coloured-bar date ge
 - PDF.js is loaded from cdnjs on demand; internet access is needed for the first PDF read.
 
 - If the PDF does not print a year, set the Schedule year field before reading/importing it.
+
+
+## B18 Cursor Navigation & Shop Resource Manager
+
+- Adds one persistent cursor dock with both Move Down and Move Right controls.
+- Enter/Next moves right across the current Players & Power row, then to the next player's row; in other data-entry views it moves down.
+- Cursor movement uses one focus engine for the buttons and mobile keyboard and restores focus after event forecast refreshes.
+- Adds Drills Shop and Fighter Recycling Shops to every existing install.
+- Adds a master General Resource Item List automatically populated from all item names already present in shop price lists.
+- Add a resource item once, then add it to any shop through the price-list dropdown and set that shop's Qty, Cost and Stock.
+- Adds an Add New Shop option; each shop gets its own points entry for every player.
+- Mech Spirit event forecast calculates buyable Mech Spirit Tickets across all shops for the selected player, including shop-by-shop quantities, shortage coverage and remaining shortage.
+- Purchasing Mech Spirit Tickets automatically adds the purchased quantity to that player’s Mech Spirit event inventory. Purchases of Pilot Tickets, Titan Keys, Diamonds, Rhenites and Modified Chips also update their matching event inventory fields.
+- Existing data, player records, shop points, item prices, purchases, themes and events are retained.
+
+Before replacing repository files, export a JSON backup from the app.

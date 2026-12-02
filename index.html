@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Legion Tracker — B17 PDF Event Manager</title>
+<title>Legion Tracker — B18 Cursor & Shop Manager</title>
 <link rel="manifest" href="./legion-manifest.json">
 <meta name="theme-color" content="#1d4ed8">
 <link rel="icon" href="legion-icon-192.png">
@@ -946,6 +946,35 @@ html[data-theme] .theme-menu button.selected{background:var(--accent)!important;
 .pms-shard-row input[data-pms]{width:100%;min-width:0;font-size:16px;font-weight:900;min-height:40px;text-align:center;background:var(--panel);color:var(--text);border:1px solid var(--line)}
 .pms-shard-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgba(59,130,246,.12)}
 @media(max-width:550px){.pms-shard-content{padding:10px 8px 12px}.pms-shard-row{grid-template-columns:minmax(0,1fr) 40px 90px;gap:5px;padding:6px 8px}.pms-shard-jump{font-size:13px}.pms-focus-shards-label{max-width:100%}}
+
+/* B18: fixed-position navigation controls and dynamic shop catalogue */
+.cursor-nav-dock{position:sticky;top:0;z-index:38;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:8px 10px;margin:0 0 12px;border:1px solid #cbdcf0;border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 8px 20px rgba(22,54,98,.12);backdrop-filter:blur(12px)}
+.cursor-nav-dock>span{margin-right:auto;color:#58718e;font-size:12px;font-weight:900;letter-spacing:.02em}
+.cursor-nav-dock button{min-height:42px;padding:8px 15px;border:1px solid #b8cce7;border-radius:12px;background:linear-gradient(180deg,#fff,#edf5ff);color:#17365a;font-size:14px;font-weight:900;box-shadow:0 3px 8px rgba(15,45,85,.08);touch-action:manipulation}
+.cursor-nav-dock button:active{transform:scale(.97);background:#dcecff}
+.shop-admin-card{margin-bottom:12px}
+.shop-admin-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.shop-admin-form label{display:flex;flex-direction:column;gap:5px;flex:1 1 180px;min-width:150px;color:var(--muted);font-size:12px;font-weight:850}
+.shop-admin-form input,.shop-admin-form select{width:100%!important;min-height:43px}
+.shop-admin-form button{min-height:43px;white-space:nowrap}
+.shop-admin-table{max-height:360px;overflow:auto}
+.shop-admin-table td{white-space:normal;text-align:left;vertical-align:middle}
+.shop-manager-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.shop-manager-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:12px;font-weight:850}
+.shop-manager-chip .shop-svg{width:22px;height:22px}
+.shop-add-existing{margin:12px 0;padding:12px!important}
+.ev-shop-coverage{border:1px solid #cfe0f2;border-radius:14px;background:#f5f9ff;padding:10px;margin:10px 0}
+.ev-shop-coverage-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.ev-shop-coverage-grid>div{display:flex;flex-direction:column;gap:3px;padding:8px 6px;border-radius:10px;background:#fff;border:1px solid #dbe7f4;text-align:center;min-width:0}
+.ev-shop-coverage-grid small{font-size:10px;color:#617894;font-weight:800;line-height:1.2}
+.ev-shop-coverage-grid b{font-size:19px;color:#163a61;font-weight:950;font-variant-numeric:tabular-nums}
+.ev-shop-breakdown{margin-top:9px;padding-top:8px;border-top:1px solid #d7e5f4}
+.ev-shop-breakdown summary{cursor:pointer;font-size:12px;font-weight:900;color:#24507f}
+.ev-shop-source-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:7px 3px;border-bottom:1px solid #e1eaf5;font-size:12px}
+.ev-shop-source-row b{font-size:14px;color:#16834a}
+.ev-shop-source-row small{grid-column:1/-1;color:#71849c;font-size:10px;font-weight:700}
+@media(max-width:520px){.cursor-nav-dock{justify-content:space-between;padding:7px;gap:6px}.cursor-nav-dock>span{flex:1 1 100%;font-size:11px}.cursor-nav-dock button{flex:1 1 0;padding:8px 6px;font-size:13px}.shop-admin-form{display:grid;grid-template-columns:1fr}.shop-admin-form label{min-width:0}.shop-admin-form button{width:100%}.ev-shop-coverage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -1022,7 +1051,7 @@ function applyTheme(){
 }
 function chooseTheme(name){if(!THEME_CHOICES.some(x=>x[0]===name))return;currentTheme=name;applyTheme();toast('Theme changed to '+(THEME_CHOICES.find(x=>x[0]===name)||[])[1])}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const SHOP_DEFS=[['titan','Titan Shop'],['star','Star Scramble Shop'],['planet','Planet War Shop'],['battle','Battlefield Shop'],['recycle','Recycling Shop']];
+const SHOP_DEFS=[['titan','Titan Shop'],['star','Star Scramble Shop'],['planet','Planet War Shop'],['battle','Battlefield Shop'],['recycle','Recycling Shop'],['drills','Drills Shop'],['fighterrecycle','Fighter Recycling Shops']];
 const EVENT_DEFS=[
   {key:'drone',name:'Drone Event Week',functional:true,color:'#9ca3af',cadence:28},
   {key:'wormhole',name:'Wormhole Relic',functional:true,color:'#84cc16',cadence:null},
@@ -1108,6 +1137,27 @@ function defaultShops(){
    :id==='planet'?[['Main Gun',33000],['Wing Gun',24600],['Missile',24600],['Armor Shield',24600],['Titan Fighter Shards',2200]]
    :[]));
 }
+function catalogUpsert(name,icon=''){
+  const clean=String(name||'').trim();if(!clean)return null;
+  if(!Array.isArray(S.itemCatalog))S.itemCatalog=[];
+  let found=S.itemCatalog.find(x=>normName(x.name)===normName(clean));
+  if(!found){found={id:uid(),name:clean,icon:icon||''};S.itemCatalog.push(found)}
+  else{found.name=clean;if(icon)found.icon=icon}
+  return found;
+}
+function syncItemCatalog(){
+  if(!Array.isArray(S.itemCatalog))S.itemCatalog=[];
+  const unique=[],seen={};
+  S.itemCatalog.forEach(x=>{
+    const name=String(x&&x.name||'').trim(),key=normName(name);if(!key)return;
+    if(!seen[key]){const item={id:x.id||uid(),name,icon:x.icon||''};seen[key]=item;unique.push(item)}
+    else if(x.icon&&!seen[key].icon)seen[key].icon=x.icon;
+  });
+  S.itemCatalog=unique;
+  (S.shops||[]).forEach(sh=>(sh.items||[]).forEach(it=>catalogUpsert(it.name,it.icon||'')));
+  S.itemCatalog.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+}
+function catalogItems(){syncItemCatalog();return S.itemCatalog.slice()}
 function applyDecember2026PdfSchedule(){
   if(S.eventPlan.december2026PdfSeeded)return;
   const rows=[
@@ -1143,6 +1193,7 @@ function migrate(){
   Object.keys(S.targets.assign).forEach(k=>{if(!Array.isArray(S.targets.assign[k]))S.targets.assign[k]=[]});
   if(!S.pms)S.pms={};
   defaultShops().forEach(d=>{if(!S.shops.some(x=>x.id===d.id))S.shops.push(d)});
+  syncItemCatalog();
   S.players.forEach(p=>{
     if(!p.points)p.points={};
     if(!p.bought)p.bought={};
@@ -1240,7 +1291,9 @@ function render(){
   const v=document.getElementById('view');
   const oldW=v.querySelector('.wrap'),sx=oldW?oldW.scrollLeft:0,sy=oldW?oldW.scrollTop:0,mt=v.scrollTop,sameTab=v.dataset.shown===tab;
   const banner=S.date!==todayStr()?`<div class="banner">📆 The day has changed since your last session (${S.date}). <button class="btn-accent" id="bnDay">Start new day (reset Done buttons)</button> <button id="bnKeep">Keep as is</button></div>`:'';
-  v.innerHTML=banner+({daily:vDaily,players:vPlayers,legion:vLegion,season:vSeason,targets:vTargets,pms:vPms,gear:vGear,shops:vShops,tier:vTier,events:vEvents}[tab])();
+  const cursorDock=`<div id="cursorNavDock" class="cursor-nav-dock"><span>⌨️ Cursor navigation</span><button type="button" data-cursor-move="down" aria-label="Move cursor down">↓ Move Down</button><button type="button" data-cursor-move="right" aria-label="Move cursor right">→ Move Right</button></div>`;
+  v.innerHTML=banner+cursorDock+({daily:vDaily,players:vPlayers,legion:vLegion,season:vSeason,targets:vTargets,pms:vPms,gear:vGear,shops:vShops,tier:vTier,events:vEvents}[tab])();
+  if(lastEntryField&&!lastEntryField.isConnected)lastEntryField=null;
   v.dataset.shown=tab;
   if(tab==='targets')mountTargetBoard();
   if(tab==='pms')pmsApplyQ();
@@ -1337,11 +1390,7 @@ const fmt=n=>(+n).toLocaleString(undefined,{maximumFractionDigits:2});
 function shopById(id){return S.shops.find(x=>x.id===id)||S.shops[0]}
 const normName=s=>String(s||'').trim().toLowerCase();
 let canPid='';
-function allItemNames(){
-  const seen={},out=[];
-  S.shops.forEach(sh=>sh.items.forEach(it=>{const k=normName(it.name);if(k&&+it.cost>0&&!seen[k]){seen[k]=1;out.push(it.name.trim())}}));
-  return out;
-}
+function allItemNames(){return catalogItems().map(x=>x.name)}
 const barHtml=pct=>`<div class="bar"><i class="${pct>=100?'full':''}" style="width:${Math.max(0,Math.min(100,pct))}%"></i></div>`;
 const iq=it=>Math.max(1,+it.qty||1);
 const bkey=(sh,it)=>sh.id+'|'+it.id;
@@ -1365,6 +1414,10 @@ function itemRows(p,filterKey){
   return rows;
 }
 const ownedOf=(p,key)=>{let t=0;S.shops.forEach(sh=>sh.items.forEach(it=>{if(normName(it.name)===key)t+=boughtOf(p,sh,it)}));return t};
+function shopResourceAvailability(p,itemName){
+  const key=normName(itemName),rows=itemRows(p,key);
+  return {total:rows.reduce((sum,r)=>sum+Math.max(0,+r.n||0),0),rows};
+}
 function focusRes(p){
   const f=p.focus||(p.focus={item:'',qty:1}),need=Math.max(1,Math.floor(+f.qty||1));
   if(!f.item)return '<div class="focus-empty">Choose an item and enter the quantity you need to see its shop availability.</div>';
@@ -1427,7 +1480,7 @@ function focusBlock(p){
   </section>`;
 }
 /* ----- shop tiles, selection and purchase ----- */
-const SHOP_COL={titan:['#fff1d6','#e8890c','#4a2b00'],star:['#ece3ff','#7c3aed','#26104f'],planet:['#d9f4ec','#10a37f','#04382b'],battle:['#dbeaff','#2f7fe8','#0a2850'],recycle:['#ffdfe9','#e0447a','#52082a']};
+const SHOP_COL={titan:['#fff1d6','#e8890c','#4a2b00'],star:['#ece3ff','#7c3aed','#26104f'],planet:['#d9f4ec','#10a37f','#04382b'],battle:['#dbeaff','#2f7fe8','#0a2850'],recycle:['#ffdfe9','#e0447a','#52082a'],drills:['#e0f2fe','#0284c7','#082f49'],fighterrecycle:['#fce7f3','#db2777','#500724']};
 const SHOP_FALL=[['#fff9c4','#d4b106','#3d3300'],['#e0f7fa','#00acc1','#00363d'],['#f3e5f5','#ab47bc','#35103b']];
 const shopCol=(sh,i)=>SHOP_COL[sh.id]||SHOP_FALL[i%SHOP_FALL.length];
 
@@ -1508,6 +1561,20 @@ function canResult(p){
   return bar+`<div class="card"><h3>🛍 Items you can buy now <span class="cnt">tap one to select</span></h3>${tilesHtml(p)}</div>`+focusBlock(p);
 }
 function refreshCan(){const el=document.getElementById('canRes');const p=P(canPid);if(el&&p)el.innerHTML=canResult(p)}
+function applyShopPurchaseToEventInventory(player,item,units){
+  const name=normName(item&&item.name),r=evPlayerResource(player.id);
+  const links=[
+    {match:n=>n==='mech spirit tickets'||n==='mech spirit ticket',group:'mech',key:'tickets',label:'Mech Spirit'},
+    {match:n=>n==='pilot tickets'||n==='pilot ticket',group:'pilot',key:'tickets',label:'Pilot Event'},
+    {match:n=>n==='titan keys'||n==='titan key',group:'gear',key:'titanKeys',label:'Gear Set'},
+    {match:n=>n==='diamonds'||n==='diamond',group:'gear',key:'diamonds',label:'Gear Set'},
+    {match:n=>n==='rhenites'||n==='rhenite',group:'drone',key:'rhenites',label:'Drone Event'},
+    {match:n=>n==='modified chips'||n==='modified chip',group:'drone',key:'modifiedChips',label:'Drone Event'}
+  ];
+  const link=links.find(x=>x.match(name));if(!link)return '';
+  r[link.group][link.key]=(+r[link.group][link.key]||0)+Math.max(0,+units||0);
+  return link.label;
+}
 function doBuy(){
   const p=P(canPid),si=p&&selInfo(p);if(!si)return;
   const packs=Math.max(1,Math.min(si.c.packs,selPk)),units=packs*si.c.q,cost=packs*si.c.cost;
@@ -1515,33 +1582,58 @@ function doBuy(){
   const pts=+((p.points||{})[si.sh.id])||0;
   p.points[si.sh.id]=Math.round((pts-cost)*100)/100;
   const k=bkey(si.sh,si.it);if(!p.bought)p.bought={};p.bought[k]=(+p.bought[k]||0)+units;
+  const linkedEventResource=applyShopPurchaseToEventInventory(p,si.it,units);
   sel='';selPk=1;save();render();
+  if(linkedEventResource)toast(`${fmt(units)} ${si.it.name} added to ${p.name}'s ${linkedEventResource} inventory`);
 }
 function newMonth(){
   if(!confirm('Start a new month? Shops restock: every player\'s "bought this month" counts are reset. Points are not touched.'))return;
   S.players.forEach(p=>{p.bought={};p.log=[]});save();render();
 }
+function vShopCatalog(){
+  const items=catalogItems();
+  const rows=items.map(it=>{
+    const used=S.shops.filter(sh=>sh.items.some(x=>normName(x.name)===normName(it.name)));
+    return `<tr><td><b>${esc(it.name)}</b></td><td>${esc(it.icon||itemIcon(it.name).emoji)}</td><td>${used.length?used.map(x=>esc(x.name)).join(', '):'<span class="cnt">Not assigned to a shop yet</span>'}</td><td><button class="rm" data-delcatalog="${it.id}" ${used.length?'disabled title="Remove this item from its shop price lists first"':''}>🗑</button></td></tr>`;
+  }).join('');
+  return `<section class="card shop-admin-card" style="margin-bottom:12px">
+    <h3>📦 General Resource Item List</h3>
+    <p class="ev-muted">Add each resource item once here. It will then be available in the item dropdown for every shop. Existing shop items have already been collected into this list.</p>
+    <div class="shop-admin-form"><label>New item name<input id="newCatalogItemName" type="text" placeholder="e.g. Mech Spirit Tickets"></label><label>Icon (optional)<input id="newCatalogItemIcon" type="text" placeholder="📦"></label><button id="addCatalogItem" class="btn-accent">＋ Add resource item</button></div>
+    <div class="wrap shop-admin-table"><table><thead><tr><th>Resource item</th><th>Icon</th><th>Currently assigned to</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="cnt">No items yet. Add the first resource item above.</td></tr>'}</tbody></table></div>
+    <div class="ev-small-note">To remove an item from this master list, first remove it from every shop price list where it is used.</div>
+  </section>
+  <section class="card shop-admin-card">
+    <h3>🏪 Shop Manager</h3>
+    <p class="ev-muted">Create a new shop whenever the game introduces one. Every player will automatically get a separate points entry for each shop.</p>
+    <div class="shop-admin-form"><label>New shop name<input id="newShopName" type="text" placeholder="e.g. Drills Shop"></label><button id="addShop" class="btn-accent">＋ Add new shop</button></div>
+    <div class="shop-manager-list">${S.shops.map((sh,i)=>`<span class="shop-manager-chip">${shopIconSvg(sh)} ${esc(sh.name)}</span>`).join('')}</div>
+  </section>`;
+}
 function vShops(){
-  const sub=[['can','Can Buy Now'],['prices','Price Lists']];
+  const sub=[['can','Can Buy Now'],['prices','Price Lists'],['catalog','Shops & Item List']];
   let h=`<div class="pills">${sub.map(([k,l])=>`<button data-sub="${k}" class="${k===shopView?'on':''}">${l}</button>`).join('')}<button data-newmonth="1" title="Restock all shops for every player">🗓 New Month</button></div>`;
   const shopPills=()=>`<div class="pills shops">${S.shops.map(x=>`<button data-shopsel="${x.id}" class="${x.id===shopSel?'on':''}">${shopIconSvg(x)} ${esc(x.name)}</button>`).join('')}</div>`;
+  if(shopView==='catalog')return h+vShopCatalog();
   if(shopView==='prices'){
-    const shop=shopById(shopSel);
-    h+=shopPills()+`<div class="pills"><button class="btn-accent" data-additem="${shop.id}">＋ Add item to ${esc(shop.name)}</button></div><p class="hint">Price list of <b>${esc(shop.name)}</b>: <b>Qty</b> = how many items you get per purchase (e.g. 125 plates), <b>Cost</b> = points for that purchase, <b>Icon</b> = optional emoji for the item (leave empty for the automatic one), <b>Stock</b> = most items each player can buy per month (leave empty if unlimited); press 🗓 New Month to restock. Same list for every player.</p>
+    if(!S.shops.some(x=>x.id===shopSel))shopSel=(S.shops[0]||{}).id||'';
+    const shop=shopById(shopSel),available=catalogItems().filter(it=>!shop.items.some(x=>normName(x.name)===normName(it.name)));
+    h+=shopPills()+`<section class="card shop-add-existing"><h3>＋ Add an item from the general list</h3><div class="shop-admin-form"><label>Resource item<select id="shopCatalogSelect"><option value="">Choose an item</option>${available.map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select></label><button id="shopAddCatalogItem" class="btn-accent" ${available.length?'':'disabled'}>Add selected item to ${esc(shop.name)}</button></div><div class="ev-small-note">After adding, enter its Qty, Cost and optional Stock in the price list below. New items start with an empty cost and are not purchasable until configured.</div></section>
+    <p class="hint">Price list of <b>${esc(shop.name)}</b>: <b>Qty</b> = how many items you get per purchase, <b>Cost</b> = points for that purchase, <b>Icon</b> = optional emoji, <b>Stock</b> = monthly maximum. Same list for every player.</p>
     <div class="wrap"><table><thead><tr><th>Item</th><th>Icon</th><th>Qty</th><th>Cost</th><th>Stock</th><th></th></tr></thead><tbody>`;
-    const nb=(it,f,v)=>`<td><input type="text" inputmode="decimal" enterkeyhint="enter" data-num="1" value="${val(v)}" data-item="${shop.id}|${it.id}|${f}" style="width:80px"></td>`;
+    const nb=(it,f,v)=>`<td><input type="text" inputmode="decimal" enterkeyhint="next" data-num="1" value="${val(v)}" data-item="${shop.id}|${it.id}|${f}" style="width:80px"></td>`;
     shop.items.forEach(it=>{h+=`<tr><td><input type="text" class="it" value="${esc(it.name)}" data-item="${shop.id}|${it.id}|name" placeholder="Item name"></td>
       <td><input type="text" class="icn" value="${esc(it.icon||'')}" placeholder="${esc(itemIcon(it.name).emoji)}" data-item="${shop.id}|${it.id}|icon"></td>
       ${nb(it,'qty',it.qty==null?1:it.qty)}${nb(it,'cost',it.cost)}${nb(it,'stock',it.stock)}
-      <td><button class="rm" data-delitem="${shop.id}|${it.id}" title="Remove item">🗑</button></td></tr>`});
-    if(!shop.items.length)h+='<tr><td colspan="6" class="cnt">No items yet. Tap “＋ Add item” above.</td></tr>';
+      <td><button class="rm" data-delitem="${shop.id}|${it.id}" title="Remove item from this shop">🗑</button></td></tr>`});
+    if(!shop.items.length)h+='<tr><td colspan="6" class="cnt">No items yet. Add a resource from the dropdown above or create one in Shops & Item List.</td></tr>';
     return h+'</tbody></table></div>';
   }
   if(!S.players.length)return h+'<p class="cnt">No players.</p>';
   if(!P(canPid))canPid=S.players[0].id;
   const cp=P(canPid);
   h+=`<div class="calc"><b>Player:</b> <select id="canPlayer" style="min-width:170px">${S.players.map((p,i)=>`<option value="${p.id}" ${p.id===canPid?'selected':''}>#${i+1} ${esc(p.name)}</option>`).join('')}</select></div>
-  <div class="card" style="margin-bottom:12px"><h3>Points held</h3><table><tbody>${S.shops.map(x=>`<tr><td>${esc(x.name)}</td><td><input type="text" inputmode="decimal" enterkeyhint="enter" data-num="1" value="${val(cp.points[x.id])}" data-in="${cp.id}|points|${x.id}" style="width:100px"></td></tr>`).join('')}</tbody></table></div>
+  <div class="card" style="margin-bottom:12px"><h3>Points held</h3><table><tbody>${S.shops.map(x=>`<tr><td>${esc(x.name)}</td><td><input type="text" inputmode="decimal" enterkeyhint="next" data-num="1" value="${val(cp.points[x.id])}" data-in="${cp.id}|points|${x.id}" style="width:100px"></td></tr>`).join('')}</tbody></table></div>
   <div id="canRes">${canResult(cp)}</div>`;
   return h;
 }
@@ -2025,7 +2117,7 @@ function evSelectedLegionClashDate(){
 }
 function evPlayerStatus(playerId,kind){
   const r=evPlayerResource(playerId),date=evNextEventDate(kind),days=date?Math.max(0,evDateDiff(todayStr(),date)):null;
-  let ready=false,onTrack=false,label='NEEDS SETUP',summary='Inventory not entered',countdown=evEventCountdown(kind);
+  let ready=false,onTrack=false,label='NEEDS SETUP',summary='Inventory not entered',countdown=evEventCountdown(kind),shopAvailable=0,shopCover=0,remainingAfterShops=0,shopRows=[];
   if(kind==='drone'){
     const x=r.drone,cur=(+x.rhenites||0)+2*(+x.modifiedChips||0),future=days==null?cur:(+x.dailyRhenites||0)*days+2*(+x.dailyModifiedChips||0)*days,projected=cur+future,gap=Math.max(0,8000-projected);
     ready=cur>=8000;onTrack=!ready&&projected>=8000;label=ready?'READY NOW':onTrack?'ON COURSE':`SHORT ${gap.toLocaleString()}`;summary=`${cur.toLocaleString()} current → ${projected.toLocaleString()} projected / 8,000 pts`;
@@ -2040,8 +2132,11 @@ function evPlayerStatus(playerId,kind){
     ready=stage>=12;onTrack=!!rec.myTurnDone&&!!rec.partnerTurnDone;label=ready?'STAGE 12 REACHED':`STAGE ${stage}/12`;
     summary=`Day ${day} · You: ${rec.myTurnDone?'Done':'Pending'} · Partner: ${rec.partnerTurnDone?'Done':'Pending'} · End stage ${stage}/12`;
   }else if(kind==='mech'){
-    const x=r.mech,cur=+x.tickets||0,projected=cur+(days==null?0:(+x.dailyTickets||0)*days),gap=Math.max(0,400-projected);
-    ready=cur>=400;onTrack=!ready&&projected>=400;label=ready?'READY NOW':onTrack?'ON COURSE':`SHORT ${gap} TICKETS`;summary=`${cur} current → ${projected} projected / 400 tickets`;
+    const x=r.mech,cur=+x.tickets||0,projected=cur+(days==null?0:(+x.dailyTickets||0)*days),gap=Math.max(0,400-projected),p=P(playerId),availability=p?shopResourceAvailability(p,'Mech Spirit Tickets'):{total:0,rows:[]};
+    shopAvailable=availability.total;shopRows=availability.rows;shopCover=Math.min(gap,shopAvailable);remainingAfterShops=Math.max(0,gap-shopCover);
+    ready=cur>=400;onTrack=!ready&&(gap===0||remainingAfterShops===0);
+    label=ready?'READY NOW':gap===0?'ON COURSE':remainingAfterShops===0?'SHOP CAN COVER':`SHORT ${remainingAfterShops} AFTER SHOPS`;
+    summary=`${cur} current → ${projected} projected / 400 · ${shopAvailable} purchasable in shops · ${remainingAfterShops} still short`;
   }else if(kind==='pilot'){
     const x=r.pilot,target=246,cur=+x.tickets||0,projected=cur+(days==null?0:(+x.dailySaving||0)*days),gap=Math.max(0,target-projected);
     ready=cur>=target;onTrack=!ready&&projected>=target;label=ready?'READY NOW':onTrack?'ON COURSE':`SHORT ${gap} TICKETS`;summary=`${cur} current → ${projected} projected / ${target} needed · ${days==null?'date pending':days+' days left'}`;
@@ -2049,7 +2144,7 @@ function evPlayerStatus(playerId,kind){
     const dateKey=evSelectedLegionClashDate(),done=!!(r.legionclash.dailyDone||{})[dateKey];
     ready=done;label=done?'12/12 ATTACKS DONE':'12 ATTACKS NOT DONE';summary=done?`${evFmt(dateKey)} quota completed`:`${evFmt(dateKey)} quota pending`;
   }
-  return {ready,onTrack,label,summary,countdown,date,days};
+  return {ready,onTrack,label,summary,countdown,date,days,shopAvailable,shopCover,remainingAfterShops,shopRows};
 }
 function evStatusClass(s){return s.ready?'ready':s.onTrack?'track':'pending'}
 function evLegacyInventoryNotice(){
@@ -2086,7 +2181,8 @@ function evFunctionalCards(playerId){
   const drNow=(+dr.rhenites||0)+2*(+dr.modifiedChips||0),drFuture=drNow+(+dr.dailyRhenites||0)*dDays+2*(+dr.dailyModifiedChips||0)*dDays,drGap=Math.max(0,8000-drFuture);
   const fa=evFortressAttemptState(playerId),fDone=fa.values.filter(Boolean).length;
   const geKeys=(+ge.titanKeys||0)+(+ge.eventKeys||0)+(+ge.dailyTitanKeys||0)*gDays,geDiamonds=(+ge.diamonds||0)+(+ge.dailyDiamonds||0)*gDays,geSpins=Math.min(50,geKeys+Math.floor(geDiamonds/260)),geDiamondNeed=Math.max(0,50-Math.min(50,geKeys))*260,geGap=Math.max(0,geDiamondNeed-geDiamonds);
-  const meNow=+me.tickets||0,meProjected=meNow+(+me.dailyTickets||0)*mDays,meGap=Math.max(0,400-meProjected);
+  const meNow=+me.tickets||0,meProjected=meNow+(+me.dailyTickets||0)*mDays,meGap=Math.max(0,400-meProjected),meShop=shopResourceAvailability(player,'Mech Spirit Tickets'),meShopCover=Math.min(meGap,meShop.total),meAfterShops=Math.max(0,meGap-meShopCover);
+  const meShopRows=meShop.rows.map(r=>`<div class="ev-shop-source-row"><span>${esc(r.shop.name)}</span><b>×${fmt(r.n)}</b><small>${r.n>0?`${fmt(r.c.cost)} pts per ${fmt(r.c.q)}-item pack`:`Need ${fmt(r.need)} more pts`}</small></div>`).join('');
   const piTarget=246,piNow=+pi.tickets||0,piProjected=piNow+(+pi.dailySaving||0)*pDays,piGap=Math.max(0,piTarget-piProjected),piDailyNeed=pDays>0?Math.ceil(piGap/pDays):piGap;
   const whDay=+S.eventPlan.wormholeDay||1,wh=evPlayerResource(playerId).wormhole,whRec=evWormholeDayRecord(playerId,whDay),whStage=Math.max(0,Math.min(12,+whRec.stage||0));
   const whStages=[1,2,3].map(d=>{const x=evWormholeDayRecord(playerId,d);return `Day ${d}: ${x.stage===''?'—':Math.max(0,Math.min(12,+x.stage||0))}`}).join(' · ');
@@ -2113,9 +2209,11 @@ function evFunctionalCards(playerId){
       <div class="ev-small-note">Record both turns for the selected day. End-of-day stages: ${whStages} / 12.</div>`)}
     ${evPlayerCard(playerId,'mech','🤖 Mech Spirit · 400 tickets',`
       <div class="ev-metric">${meNow} current → ${meProjected} projected / 400</div><div class="ev-progress"><i style="width:${Math.min(100,meProjected/4)}%"></i></div>
-      <p>${meGap===0?'<span class="ev-good">On course for the 400-ticket reward.</span>':`<span class="ev-bad">Projected shortage: ${meGap} tickets.</span>`}</p>
+      <p>${meGap===0?'<span class="ev-good">On course for the 400-ticket reward without additional shop purchases.</span>':meAfterShops===0?`<span class="ev-good">The shops can cover the full projected shortage of ${meGap} tickets.</span>`:`<span class="ev-bad">Projected shortage after shop purchases: ${meAfterShops} tickets.</span>`}</p>
+      <section class="ev-shop-coverage"><div class="ev-shop-coverage-grid"><div><small>Projected shortage</small><b>${meGap}</b></div><div><small>Buyable in shops</small><b>${meShop.total}</b></div><div><small>Covered by shops</small><b>${meShopCover}</b></div><div><small>Still short</small><b>${meAfterShops}</b></div></div>
+      <details class="ev-shop-breakdown"><summary>Shop-by-shop Mech Spirit Ticket availability</summary>${meShopRows||'<div class="ev-small-note">No Mech Spirit Tickets are configured in shop price lists yet. Add the item to the General Resource Item List, then add it to each shop and enter its Qty and Cost.</div>'}</details></section>
       <div class="ev-form">${evPlayerInput(playerId,'mech','tickets','Current Mech Spirit Tickets',me.tickets)}${evPlayerInput(playerId,'mech','dailyTickets','Expected tickets gained per day',me.dailyTickets)}</div>
-      <div class="ev-small-note">Spending 400 tickets gives the SSR selectable shard chest with up to 50 selectable shards.</div>`)}
+      <div class="ev-small-note">Shop availability is calculated for this selected player using their points, each shop's item price, quantity and remaining monthly stock. Spending 400 tickets gives the SSR selectable shard chest with up to 50 selectable shards.</div>`)}
     ${evPlayerCard(playerId,'pilot','🧑‍✈️ Pilot Event · next-event participation',`
       <div class="ev-metric">${piNow} current → ${piProjected} projected / ${piTarget} required</div><div class="ev-progress"><i style="width:${Math.min(100,piProjected/piTarget*100)}%"></i></div>
       <p>${piGap===0?'<span class="ev-good">On course for full participation.</span>':`<span class="ev-bad">Projected shortage: ${piGap} tickets.</span> Save about ${piDailyNeed} tickets/day over the remaining ${pDays} days.`}</p>
@@ -2528,8 +2626,31 @@ document.addEventListener('click',e=>{
   if(t.dataset.newmonth){newMonth();return}
   if(t.dataset.sub){shopView=t.dataset.sub;render();return}
   if(t.dataset.shopsel){shopSel=t.dataset.shopsel;render();return}
-  if(t.dataset.additem){const sh=shopById(t.dataset.additem);sh.items.push({id:uid(),name:'',cost:null,qty:1,stock:null});save();render();
-    const ins=document.querySelectorAll('#view input.it');const l=ins[ins.length-1];if(l)l.focus();return}
+  if(t.id==='addCatalogItem'){
+    const name=(document.getElementById('newCatalogItemName')?.value||'').trim(),icon=(document.getElementById('newCatalogItemIcon')?.value||'').trim();
+    if(!name){toast('Enter a resource item name');return}
+    const existing=(S.itemCatalog||[]).find(x=>normName(x.name)===normName(name));
+    if(existing){if(icon)existing.icon=icon;toast('This item is already in the general list');save();render();return}
+    catalogUpsert(name,icon);save();render();toast(name+' added to the general item list');return;
+  }
+  if(t.id==='addShop'){
+    const name=(document.getElementById('newShopName')?.value||'').trim();
+    if(!name){toast('Enter a shop name');return}
+    if(S.shops.some(x=>normName(x.name)===normName(name))){toast('A shop with this name already exists');return}
+    const id='custom-'+uid();S.shops.push({id,name,items:[]});shopSel=id;shopView='prices';save();render();toast(name+' added');return;
+  }
+  if(t.id==='shopAddCatalogItem'){
+    const shop=shopById(shopSel),id=document.getElementById('shopCatalogSelect')?.value||'',item=(S.itemCatalog||[]).find(x=>x.id===id);
+    if(!item){toast('Choose an item from the general list');return}
+    if(shop.items.some(x=>normName(x.name)===normName(item.name))){toast('This item is already in this shop');return}
+    shop.items.push({id:uid(),name:item.name,icon:item.icon||'',cost:null,qty:1,stock:null});save();render();toast(item.name+' added to '+shop.name);return;
+  }
+  if(t.dataset.delcatalog){
+    const item=(S.itemCatalog||[]).find(x=>x.id===t.dataset.delcatalog);if(!item)return;
+    const used=S.shops.some(sh=>sh.items.some(x=>normName(x.name)===normName(item.name)));
+    if(used){toast('Remove this item from its shop price lists first');return}
+    S.itemCatalog=S.itemCatalog.filter(x=>x.id!==item.id);save();render();toast('Resource item removed');return;
+  }
   if(t.dataset.delitem){const [sid,iid]=t.dataset.delitem.split('|');const sh=shopById(sid);const it=sh.items.find(x=>x.id===iid);
     if(confirm('Remove “'+(it&&it.name||'this item')+'” from '+sh.name+'?')){sh.items=sh.items.filter(x=>x.id!==iid);save();render()}return}
   if(t.dataset.del){const p=P(t.dataset.del);if(confirm('Remove '+p.name+' and all their data?')){S.players=S.players.filter(x=>x!==p);save();render()}return}
@@ -2557,8 +2678,8 @@ document.addEventListener('input',e=>{
   }
   if(el.dataset.item){
     const [sid,iid,f]=el.dataset.item.split('|');const it=shopById(sid).items.find(x=>x.id===iid);if(!it)return;
-    if(f==='name')it.name=el.value;
-    else if(f==='icon')it.icon=el.value;
+    if(f==='name'){it.name=el.value;catalogUpsert(it.name,it.icon||'')}
+    else if(f==='icon'){it.icon=el.value;catalogUpsert(it.name,it.icon)}
     else{const clean=el.value.replace(/,/g,'.').replace(/[^0-9.]/g,'');if(clean!==el.value)el.value=clean;const v=parseFloat(clean);it[f]=isNaN(v)?null:v}
     save();return;
   }
@@ -2591,93 +2712,92 @@ document.addEventListener('input',e=>{
 /* keep the field visible when the phone keyboard opens */
 let typT;
 document.addEventListener('focusin',e=>{
-  if(!/^(INPUT|SELECT)$/.test(e.target.tagName))return;
-  if(e.target.tagName==='INPUT')e.target.setAttribute('enterkeyhint','enter');
+  if(!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  if(cursorEligible(e.target))lastEntryField=e.target;
+  if(e.target.tagName==='INPUT')e.target.setAttribute('enterkeyhint','next');
   clearTimeout(typT);document.body.classList.add('typing');
   const el=e.target;
   if(el.tagName==='INPUT'){const v0=el.value;const sel=()=>{if(document.activeElement===el&&el.value===v0){try{el.select()}catch(_){}}};setTimeout(sel,0);setTimeout(sel,120)}
   setTimeout(()=>{try{el.scrollIntoView({block:'center',inline:'nearest'})}catch(_){}},350);
 });
-/* B11 keyboard navigation:
-   - Players & Power: move right across the current player's editable fields, then down to the next player.
-   - Shops & Resources and other tables: move down in the same column; Shops wraps to the first field in that column.
-*/
-document.addEventListener('keydown',e=>{
-  const el=e.target;
-  if((e.key!=='Enter'&&e.keyCode!==13)||el.tagName!=='INPUT'||e.isComposing)return;
-  if(!el.closest('#view'))return;
-  e.preventDefault();
-
-  if(tab==='pms'){
-    const visible=input=>!input.disabled&&!input.readOnly&&input.getClientRects().length>0;
-    const list=el.closest('.pms-shard-rows');
-    if(list){
-      const fields=[...list.querySelectorAll('input[data-pms]')].filter(visible);
-      const index=fields.indexOf(el);
-      if(index>=0&&fields.length){fields[(index+(e.shiftKey?-1:1)+fields.length)%fields.length].focus();return}
-    }
-    // Other PMS fields follow visual document order, wrapping when the last is reached.
-    const fields=[...document.querySelectorAll('#view input:not([type="hidden"]):not([type="file"])')].filter(visible);
-    const index=fields.indexOf(el);
-    if(index>=0&&fields.length){fields[(index+(e.shiftKey?-1:1)+fields.length)%fields.length].focus();return}
-    el.focus();return;
-  }
-  if(el.dataset.rank){el.blur();return}
-
-  if(tab==='players'){
-    const tr=el.closest('tr');
-    if(tr){
-      const rowInputs=[...tr.querySelectorAll('input:not([data-rank])')].filter(x=>!x.disabled);
-      const idx=rowInputs.indexOf(el);
-      if(idx>=0){
-        let target=rowInputs[idx+1]||null;
-        if(!target){
-          let nextRow=tr.nextElementSibling;
-          while(nextRow&&!nextRow.querySelector('input:not([data-rank])'))nextRow=nextRow.nextElementSibling;
-          target=nextRow&&nextRow.querySelector('input:not([data-rank])');
+/* B18 stable cursor movement: the two on-screen controls and the mobile keyboard share this navigation engine. */
+let lastEntryField=null;
+function cursorEligible(el){
+  if(!el||!el.matches||!el.matches('input,select,textarea'))return false;
+  if(el.disabled||el.readOnly||['hidden','file','checkbox','radio','button','submit','reset','image'].includes((el.type||'').toLowerCase()))return false;
+  return !!(el.closest('#view')&&el.getClientRects().length>0&&!el.closest('[hidden]'));
+}
+function cursorFields(){return [...document.querySelectorAll('#view input,#view select,#view textarea')].filter(cursorEligible)}
+function focusCursorField(target){
+  if(!cursorEligible(target))return false;
+  lastEntryField=target;document.body.classList.add('typing');
+  try{target.focus({preventScroll:true})}catch(_){try{target.focus()}catch(__){}}
+  setTimeout(()=>{if(target.isConnected&&document.activeElement!==target){try{target.focus({preventScroll:true})}catch(_){target.focus()}}},55);
+  setTimeout(()=>{if(target.isConnected){try{target.scrollIntoView({block:'center',inline:'nearest'})}catch(_){}}},80);
+  return true;
+}
+function moveCursor(direction,source){
+  const fields=cursorFields();if(!fields.length)return false;
+  const el=cursorEligible(source)?source:(cursorEligible(lastEntryField)?lastEntryField:document.activeElement);
+  if(!cursorEligible(el)){return focusCursorField(fields[0])}
+  let target=null;
+  const row=el.closest('tr');
+  if(tab==='players'&&row){
+    const rows=[...document.querySelectorAll('#view tbody tr')].filter(r=>r.querySelector('input,select,textarea'));
+    const ri=rows.indexOf(row),rf=[...row.querySelectorAll('input,select,textarea')].filter(cursorEligible),ci=rf.indexOf(el);
+    if(ri>=0&&ci>=0&&rows.length){
+      if(direction==='right'){
+        target=rf[ci+1]||null;
+        if(!target){const nr=rows[(ri+1)%rows.length];target=[...nr.querySelectorAll('input,select,textarea')].filter(cursorEligible)[0]||null}
+      }else{
+        for(let step=1;step<=rows.length&&!target;step++){
+          const nr=rows[(ri+step)%rows.length],nf=[...nr.querySelectorAll('input,select,textarea')].filter(cursorEligible);target=nf[ci]||null;
         }
-        if(target){target.focus();return}
-        const first=document.querySelector('#view tbody tr input:not([data-rank])');
-        if(first)first.focus();else el.focus();
-        return;
+      }
+    }
+  }else if(row){
+    const td=el.closest('td,th'),body=row.parentElement;
+    if(td&&body){
+      const rows=[...body.querySelectorAll(':scope > tr')].filter(r=>r.querySelector('input,select,textarea'));
+      const ri=rows.indexOf(row),ci=[...row.children].indexOf(td);
+      if(ri>=0&&ci>=0&&rows.length){
+        if(direction==='right'){
+          const rf=[...row.querySelectorAll('input,select,textarea')].filter(cursorEligible),idx=rf.indexOf(el);
+          target=rf[idx+1]||null;
+          if(!target){for(let step=1;step<=rows.length&&!target;step++){const nr=rows[(ri+step)%rows.length];target=[...nr.querySelectorAll('input,select,textarea')].filter(cursorEligible)[0]||null}}
+        }else{
+          for(let step=1;step<=rows.length&&!target;step++){
+            const nr=rows[(ri+step)%rows.length],cell=nr.children[ci],candidate=cell&&[...cell.querySelectorAll('input,select,textarea')].find(cursorEligible);
+            target=candidate||null;
+          }
+        }
       }
     }
   }
-
-  const td=el.closest('td'),tr=td&&td.parentElement;
-  const tableBody=tr&&tr.parentElement;
-  if(!td||!tr||!tableBody){
-    const fields=[...document.querySelectorAll('#view input:not([type="hidden"]):not([type="file"])')].filter(i=>!i.disabled&&i.getClientRects().length>0);
-    const idx=fields.indexOf(el);
-    if(idx>=0&&fields.length){fields[(idx+(e.shiftKey?-1:1)+fields.length)%fields.length].focus();return}
-    el.focus();return;
-  }
-  const col=[...tr.children].indexOf(td);
-  const rows=[...tableBody.querySelectorAll(':scope > tr')];
-  const rowIndex=rows.indexOf(tr);
-  const findInput=row=>{
-    const cell=row&&row.children[col];
-    return cell&&cell.querySelector('input:not([data-rank]),select:not([disabled])');
-  };
-
-  let target=null;
-  if(e.shiftKey){
-    for(let i=rowIndex-1;i>=0&&!target;i--)target=findInput(rows[i]);
-    if(!target&&tab==='shops'){
-      for(let i=rows.length-1;i>rowIndex&&!target;i--)target=findInput(rows[i]);
-    }
-  }else{
-    for(let i=rowIndex+1;i<rows.length&&!target;i++)target=findInput(rows[i]);
-    if(!target&&tab==='shops'){
-      for(let i=0;i<rowIndex&&!target;i++)target=findInput(rows[i]);
+  if(!target){
+    const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+    const candidates=fields.filter(x=>x!==el).map(x=>{const r=x.getBoundingClientRect();return {x,cx:r.left+r.width/2,cy:r.top+r.height/2}});
+    if(direction==='right'){
+      const sameLine=candidates.filter(c=>c.cx>cx+3&&Math.abs(c.cy-cy)<=Math.max(24,rect.height*.75)).sort((a,b)=>(a.cx-cx+Math.abs(a.cy-cy)*3)-(b.cx-cx+Math.abs(b.cy-cy)*3));
+      if(sameLine.length)target=sameLine[0].x;
+    }else{
+      const below=candidates.filter(c=>c.cy>cy+4).sort((a,b)=>((a.cy-cy)+Math.abs(a.cx-cx)*1.35)-((b.cy-cy)+Math.abs(b.cx-cx)*1.35));
+      if(below.length)target=below[0].x;
     }
   }
   if(!target){
-    const indices=e.shiftKey?[...rows.keys()].reverse():[...rows.keys()];
-    for(const i of indices){target=findInput(rows[i]);if(target)break}
+    const index=fields.indexOf(el),step=direction==='right'?1:1;
+    target=fields[(index+step)%fields.length];
   }
-  if(target){target.focus();return}
-  el.focus();
+  if(target===el&&fields.length>1)target=fields[(fields.indexOf(el)+1)%fields.length];
+  return focusCursorField(target||el);
+}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-cursor-move]');if(!b)return;e.preventDefault();moveCursor(b.dataset.cursorMove,lastEntryField)},{passive:false});
+document.addEventListener('keydown',e=>{
+  const el=e.target;
+  if((e.key!=='Enter'&&e.keyCode!==13)||el.tagName!=='INPUT'||e.isComposing||!el.closest('#view'))return;
+  e.preventDefault();
+  moveCursor(tab==='players'?'right':'down',el);
 });
 document.addEventListener('focusout',()=>{
   clearTimeout(typT);
@@ -2700,7 +2820,7 @@ document.addEventListener('change',e=>{
   if(el.id==='eventPdfYear'){const y=parseInt(el.value,10);if(y>=2020&&y<=2100){S.eventPlan.pdfYear=y;save()}return}
   if(el.id==='wormholeDaySelect'){S.eventPlan.wormholeDay=Math.max(1,Math.min(3,+el.value||1));save();render();return}
   if(el.id==='legionClashDay'){S.eventPlan.legionClashDate=el.value||'';save();render();return}
-  if(el.dataset.evp){evSetPlayerField(el);render();return}
+  if(el.dataset.evp){const active=document.activeElement,activeKey=active&&active!==el?active.dataset.evp:'';evSetPlayerField(el);render();if(activeKey){const next=[...document.querySelectorAll('#view [data-evp]')].find(x=>x.dataset.evp===activeKey);if(next)focusCursorField(next)}return}
   if(el.id==='eventMonth'){S.eventPlan.selectedMonth=el.value||todayStr().slice(0,7);save();render();return}
   if(el.dataset.eventEdit){const [id,k]=el.dataset.eventEdit.split('|'),ev=evFindEvent(id);if(ev){if(k==='name')ev.kind=inferEventKind(ev.name);if(k==='start'&&ev.start)ev.month=ev.start.slice(0,7);save();render()}return}
   if(el.id==='pmsPlayer'){pmsPid=el.value;pmsSel='';render();return}
